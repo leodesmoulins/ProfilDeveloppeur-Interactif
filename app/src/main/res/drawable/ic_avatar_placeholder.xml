@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avatar placeholder : silhouette simple, teintée en Compose via ColorFilter. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Tête -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M48,22 a16,16 0 1,1 -0.01,0 z" />
+    <!-- Buste -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16,96 C16,72 30,60 48,60 C66,60 80,72 80,96 Z" />
+</vector>
