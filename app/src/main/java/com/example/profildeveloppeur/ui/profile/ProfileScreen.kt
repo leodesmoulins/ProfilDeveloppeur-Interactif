@@ -32,11 +32,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.profildeveloppeur.data.DeveloperProfile
+import com.example.profildeveloppeur.data.Project
 import com.example.profildeveloppeur.data.SampleProfiles
 import com.example.profildeveloppeur.ui.components.ContactCard
+import com.example.profildeveloppeur.ui.components.EmptyProjectsMessage
 import com.example.profildeveloppeur.ui.components.ExperienceItem
 import com.example.profildeveloppeur.ui.components.ProfileHeader
 import com.example.profildeveloppeur.ui.components.ProjectCard
+import com.example.profildeveloppeur.ui.components.ProjectFilterBar
+import com.example.profildeveloppeur.ui.components.ProjectSearchField
 import com.example.profildeveloppeur.ui.components.SectionTitle
 import com.example.profildeveloppeur.ui.components.SkillCard
 import com.example.profildeveloppeur.ui.theme.ProfilDeveloppeurTheme
@@ -45,14 +49,28 @@ import com.example.profildeveloppeur.ui.theme.ProfilDeveloppeurTheme
 private val ScreenPadding = 16.dp
 
 /**
- * Écran principal du profil.
- * Il ne contient aucune logique : il reçoit les données (profile)
- * et signale les actions de l'utilisateur au parent via des callbacks.
+ * Écran principal du profil — composable STATELESS.
+ *
+ * - Il reçoit toutes les valeurs à afficher en paramètres
+ *   (searchQuery, showOnlyFavorites, favoriteProjectIds, visibleProjects…).
+ * - Il reçoit toutes les actions sous forme de callbacks
+ *   (onSearchQueryChange, onToggleFavoriteFilter, onFavoriteClick…).
+ * - Il ne sait pas où ni comment l'état est stocké : il ne connaît pas le ViewModel.
+ *
+ * C'est ce qui permet de l'afficher dans les previews avec n'importe quel état.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
     profile: DeveloperProfile,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    showOnlyFavorites: Boolean,
+    onToggleFavoriteFilter: () -> Unit,
+    favoriteProjectIds: Set<Int>,
+    onFavoriteClick: (projectId: Int) -> Unit,
+    visibleProjects: List<Project>,
+    onResetFilters: () -> Unit,
     onContactClick: () -> Unit,
     onPortfolioClick: () -> Unit,
     onDownloadCvClick: () -> Unit,
@@ -78,122 +96,129 @@ fun ProfileScreen(
             )
         }
     ) { innerPadding ->
-        ProfileContent(
-            profile = profile,
-            onContactClick = onContactClick,
-            onPortfolioClick = onPortfolioClick,
-            contentPadding = innerPadding
-        )
-    }
-}
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = innerPadding,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // --- En-tête : avatar, nom, rôle ---
+            item(key = "header") {
+                ProfileHeader(
+                    name = profile.name,
+                    role = profile.role,
+                    location = profile.location,
+                    isAvailable = profile.isAvailable,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ScreenPadding)
+                )
+            }
 
-/**
- * Contenu défilant de l'écran.
- *
- * La LazyColumn est le conteneur principal : chaque section est un item,
- * et les projets / expériences sont affichés avec items(...) — un élément
- * de liste par donnée, rendu par un composable réutilisable.
- * Les compétences sont affichées dans une LazyRow horizontale imbriquée.
- */
-@Composable
-fun ProfileContent(
-    profile: DeveloperProfile,
-    onContactClick: () -> Unit,
-    onPortfolioClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues()
-) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // --- En-tête : avatar, nom, rôle ---
-        item(key = "header") {
-            ProfileHeader(
-                name = profile.name,
-                role = profile.role,
-                location = profile.location,
-                isAvailable = profile.isAvailable,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenPadding)
-            )
-        }
+            // --- À propos ---
+            item(key = "about-title") {
+                SectionHeader(title = "À propos", icon = Icons.Outlined.AccountCircle)
+            }
+            item(key = "about") {
+                Text(
+                    text = profile.description,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = ScreenPadding)
+                )
+            }
 
-        // --- À propos ---
-        item(key = "about-title") {
-            SectionHeader(title = "À propos", icon = Icons.Outlined.AccountCircle)
-        }
-        item(key = "about") {
-            Text(
-                text = profile.description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = ScreenPadding)
-            )
-        }
-
-        // --- Compétences : LazyRow horizontale ---
-        item(key = "skills-title") {
-            SectionHeader(title = "Compétences", icon = Icons.Outlined.Code)
-        }
-        item(key = "skills") {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(items = profile.skills, key = { it.name }) { skill ->
-                    SkillCard(skill = skill)
+            // --- Compétences : LazyRow horizontale ---
+            item(key = "skills-title") {
+                SectionHeader(title = "Compétences", icon = Icons.Outlined.Code)
+            }
+            item(key = "skills") {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(items = profile.skills, key = { it.name }) { skill ->
+                        SkillCard(skill = skill)
+                    }
                 }
             }
-        }
 
-        // --- Projets : un ProjectCard par projet ---
-        item(key = "projects-title") {
-            SectionHeader(title = "Projets", icon = Icons.Outlined.FolderOpen)
-        }
-        items(items = profile.projects, key = { "project-${it.title}" }) { project ->
-            ProjectCard(
-                project = project,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenPadding)
-            )
-        }
+            // --- Projets : recherche, filtre, compteur et liste ---
+            item(key = "projects-title") {
+                SectionHeader(title = "Projets", icon = Icons.Outlined.FolderOpen)
+            }
+            item(key = "projects-search") {
+                ProjectSearchField(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    modifier = Modifier.padding(horizontal = ScreenPadding)
+                )
+            }
+            item(key = "projects-filter") {
+                ProjectFilterBar(
+                    visibleCount = visibleProjects.size,
+                    favoriteCount = favoriteProjectIds.size,
+                    showOnlyFavorites = showOnlyFavorites,
+                    onToggleFavoriteFilter = onToggleFavoriteFilter,
+                    modifier = Modifier.padding(horizontal = ScreenPadding)
+                )
+            }
+            if (visibleProjects.isEmpty()) {
+                item(key = "projects-empty") {
+                    EmptyProjectsMessage(
+                        showOnlyFavorites = showOnlyFavorites,
+                        onResetFilters = onResetFilters,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ScreenPadding)
+                    )
+                }
+            }
+            // La clé = id du projet : Compose suit chaque carte quand la liste change.
+            items(items = visibleProjects, key = { "project-${it.id}" }) { project ->
+                ProjectCard(
+                    project = project,
+                    isFavorite = project.id in favoriteProjectIds,
+                    onFavoriteClick = { onFavoriteClick(project.id) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ScreenPadding)
+                        .animateItem()
+                )
+            }
 
-        // --- Expériences : un ExperienceItem par expérience ---
-        item(key = "experiences-title") {
-            SectionHeader(title = "Parcours", icon = Icons.Outlined.WorkHistory)
-        }
-        items(items = profile.experiences, key = { "xp-${it.title}" }) { experience ->
-            ExperienceItem(
-                experience = experience,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenPadding)
-            )
-        }
+            // --- Expériences ---
+            item(key = "experiences-title") {
+                SectionHeader(title = "Parcours", icon = Icons.Outlined.WorkHistory)
+            }
+            items(items = profile.experiences, key = { "xp-${it.title}" }) { experience ->
+                ExperienceItem(
+                    experience = experience,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ScreenPadding)
+                )
+            }
 
-        // --- Contact + actions ---
-        item(key = "contact-title") {
-            SectionHeader(title = "Contact", icon = Icons.Outlined.ContactMail)
-        }
-        item(key = "contact") {
-            ContactCard(
-                email = profile.email,
-                location = profile.location,
-                availability = profile.availability,
-                onContactClick = onContactClick,
-                onPortfolioClick = onPortfolioClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenPadding)
-            )
-        }
+            // --- Contact (contient l'état local afficher / masquer) ---
+            item(key = "contact-title") {
+                SectionHeader(title = "Contact", icon = Icons.Outlined.ContactMail)
+            }
+            item(key = "contact") {
+                ContactCard(
+                    email = profile.email,
+                    location = profile.location,
+                    availability = profile.availability,
+                    onContactClick = onContactClick,
+                    onPortfolioClick = onPortfolioClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ScreenPadding)
+                )
+            }
 
-        item(key = "bottom-space") {
-            Spacer(modifier = Modifier.height(16.dp))
+            item(key = "bottom-space") {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
         }
     }
 }
@@ -212,20 +237,34 @@ private fun SectionHeader(
 }
 
 // ---------------------------------------------------------------------------
-// Previews de l'écran complet
+// Previews : elles appellent directement ProfileScreen (stateless),
+// sans ViewModel. L'état est construit à la main pour chaque cas.
 // ---------------------------------------------------------------------------
 
-@Preview(
-    name = "Profil – thème clair",
-    showBackground = true,
-    showSystemUi = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
+/** Affiche ProfileScreen pour un état donné (sans ViewModel). */
 @Composable
-private fun ProfileScreenLightPreview() {
+private fun ProfileScreenPreviewContent(
+    searchQuery: String,
+    showOnlyFavorites: Boolean,
+    favoriteProjectIds: Set<Int>
+) {
+    val profile = SampleProfiles.fullStack
     ProfilDeveloppeurTheme {
         ProfileScreen(
-            profile = SampleProfiles.fullStack,
+            profile = profile,
+            searchQuery = searchQuery,
+            onSearchQueryChange = {},
+            showOnlyFavorites = showOnlyFavorites,
+            onToggleFavoriteFilter = {},
+            favoriteProjectIds = favoriteProjectIds,
+            onFavoriteClick = {},
+            visibleProjects = filterProjects(
+                projects = profile.projects,
+                query = searchQuery,
+                showOnlyFavorites = showOnlyFavorites,
+                favoriteProjectIds = favoriteProjectIds
+            ),
+            onResetFilters = {},
             onContactClick = {},
             onPortfolioClick = {},
             onDownloadCvClick = {}
@@ -233,36 +272,51 @@ private fun ProfileScreenLightPreview() {
     }
 }
 
+/** Preview 1 : recherche vide, tous les projets affichés, aucun favori. */
+@Preview(name = "1 – Recherche vide, aucun favori", showBackground = true, heightDp = 2600)
+@Composable
+private fun ProfileScreenDefaultPreview() {
+    ProfileScreenPreviewContent(
+        searchQuery = "",
+        showOnlyFavorites = false,
+        favoriteProjectIds = emptySet()
+    )
+}
+
+/** Preview 2 : recherche active, filtre favoris activé, plusieurs favoris. */
+@Preview(name = "2 – Recherche « kotlin » + favoris uniquement", showBackground = true, heightDp = 2000)
+@Composable
+private fun ProfileScreenFilteredPreview() {
+    ProfileScreenPreviewContent(
+        searchQuery = "kotlin",
+        showOnlyFavorites = true,
+        favoriteProjectIds = setOf(1, 4, 5)
+    )
+}
+
+/** Preview 3 : même état que la preview 2, en thème sombre. */
 @Preview(
-    name = "Profil – thème sombre",
+    name = "3 – Filtré, thème sombre",
     showBackground = true,
-    showSystemUi = true,
+    heightDp = 2000,
     uiMode = Configuration.UI_MODE_NIGHT_YES or Configuration.UI_MODE_TYPE_NORMAL
 )
 @Composable
-private fun ProfileScreenDarkPreview() {
-    ProfilDeveloppeurTheme {
-        ProfileScreen(
-            profile = SampleProfiles.fullStack,
-            onContactClick = {},
-            onPortfolioClick = {},
-            onDownloadCvClick = {}
-        )
-    }
+private fun ProfileScreenFilteredDarkPreview() {
+    ProfileScreenPreviewContent(
+        searchQuery = "kotlin",
+        showOnlyFavorites = true,
+        favoriteProjectIds = setOf(1, 4, 5)
+    )
 }
 
-@Preview(
-    name = "Autre profil – Android junior (non disponible)",
-    showBackground = true,
-    heightDp = 1400
-)
+/** Preview 4 : aucun résultat (recherche sans correspondance). */
+@Preview(name = "4 – Aucun résultat", showBackground = true, heightDp = 2000)
 @Composable
-private fun ProfileContentJuniorPreview() {
-    ProfilDeveloppeurTheme {
-        ProfileContent(
-            profile = SampleProfiles.androidJunior,
-            onContactClick = {},
-            onPortfolioClick = {}
-        )
-    }
+private fun ProfileScreenEmptyPreview() {
+    ProfileScreenPreviewContent(
+        searchQuery = "swift",
+        showOnlyFavorites = false,
+        favoriteProjectIds = setOf(2)
+    )
 }

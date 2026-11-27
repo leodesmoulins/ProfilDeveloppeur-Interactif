@@ -27,6 +27,7 @@ object SampleProfiles {
         ),
         projects = listOf(
             Project(
+                id = 1,
                 title = "Profil développeur",
                 description = "Application Android de présentation de profil, " +
                     "construite entièrement avec Jetpack Compose et Material 3.",
@@ -34,6 +35,7 @@ object SampleProfiles {
                 year = "2026"
             ),
             Project(
+                id = 2,
                 title = "Gestion de stages",
                 description = "Plateforme web de suivi des stages : dépôt des conventions, " +
                     "suivi des tuteurs et tableau de bord.",
@@ -41,11 +43,35 @@ object SampleProfiles {
                 year = "2025"
             ),
             Project(
+                id = 3,
                 title = "Pipeline CI/CD",
                 description = "Automatisation des tests et du déploiement d'une API " +
                     "conteneurisée.",
                 technologies = listOf("Docker", "GitHub Actions"),
                 year = "2025"
+            ),
+            Project(
+                id = 4,
+                title = "Météo Express",
+                description = "Petite application mobile affichant la météo de plusieurs " +
+                    "villes avec un thème clair et sombre.",
+                technologies = listOf("Kotlin", "Compose"),
+                year = "2026"
+            ),
+            Project(
+                id = 5,
+                title = "API de réservation",
+                description = "API REST de réservation de salles avec authentification " +
+                    "et documentation OpenAPI.",
+                technologies = listOf("Spring Boot", "PostgreSQL", "Docker"),
+                year = "2024"
+            ),
+            Project(
+                id = 6,
+                title = "Portfolio web",
+                description = "Site vitrine responsive présentant mes projets et mon parcours.",
+                technologies = listOf("Angular", "TypeScript"),
+                year = "2024"
             )
         ),
         experiences = listOf(
@@ -85,6 +111,7 @@ object SampleProfiles {
         ),
         projects = listOf(
             Project(
+                id = 1,
                 title = "Carnet de recettes",
                 description = "Application de recettes avec liste filtrable et fiches détaillées.",
                 technologies = listOf("Kotlin", "Compose"),

@@ -12,13 +12,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -130,20 +133,28 @@ fun TechnologyChip(
     }
 }
 
-/** Carte de projet : titre, année, description et technologies utilisées. */
+/**
+ * Carte de projet : titre, année, description, technologies et bouton favori.
+ *
+ * Composable STATELESS : il ne sait pas où est stocké l'état favori.
+ * Il reçoit isFavorite en paramètre et signale le clic avec onFavoriteClick.
+ */
 @Composable
 fun ProjectCard(
     project: Project,
+    isFavorite: Boolean,
+    onFavoriteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = if (isFavorite) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceContainer
         )
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = project.title,
@@ -156,12 +167,13 @@ fun ProjectCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.secondary
                 )
+                FavoriteButton(isFavorite = isFavorite, onClick = onFavoriteClick)
             }
-            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = project.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 12.dp)
             )
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -170,6 +182,30 @@ fun ProjectCard(
                 }
             }
         }
+    }
+}
+
+/**
+ * Bouton étoile pleine / vide. IconToggleButton expose l'état « coché »
+ * aux lecteurs d'écran ; la description change selon l'action possible.
+ */
+@Composable
+fun FavoriteButton(
+    isFavorite: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    IconToggleButton(
+        checked = isFavorite,
+        onCheckedChange = { onClick() },
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+            contentDescription = if (isFavorite) "Retirer des favoris" else "Ajouter aux favoris",
+            tint = if (isFavorite) MaterialTheme.colorScheme.secondary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -238,6 +274,8 @@ private fun ProjectCardPreview() {
     ProfilDeveloppeurTheme {
         ProjectCard(
             project = SampleProfiles.fullStack.projects.first(),
+            isFavorite = true,
+            onFavoriteClick = {},
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)

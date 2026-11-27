@@ -24,8 +24,12 @@ data class Skill(
     val level: Int
 )
 
-/** Un projet personnel ou professionnel. */
+/**
+ * Un projet personnel ou professionnel.
+ * L'id permet de distinguer les projets (clé de liste, favoris).
+ */
 data class Project(
+    val id: Int,
     val title: String,
     val description: String,
     val technologies: List<String>,
